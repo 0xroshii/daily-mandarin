@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#cfe0da">
+<meta name="description" content="A short daily Mandarin practice: speaking, tones and listening, with one shared list of missed words.">
+<meta property="og:title" content="Daily Mandarin">
+<meta property="og:description" content="Three short Mandarin games a day that share the words you miss.">
+<meta property="og:image" content="https://0xroshii.github.io/daily-mandarin/icon.png">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Daily Mandarin</title>
+<style>
+:root{color-scheme:light;--bg:#cfe0da;--sheet:#fffefa;--ink:#22302c;--soft:#52645e;--line:#c4d2cc;--red:#bf2a22}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--bg)}
+body{font:17px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+#app{max-width:540px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+h1,h2,p,ul{margin:0;padding:0}h2{font-size:19px;line-height:1.2}
+a,button{font:inherit;font-weight:700;color:var(--ink);background:var(--sheet);border:2px solid var(--line);border-radius:12px;min-height:46px;padding:6px 14px;cursor:pointer;touch-action:manipulation;text-decoration:none}
+a{display:inline-flex;align-items:center;align-self:flex-start;border-color:var(--ink);background:none;min-height:44px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}button:active{transform:translateY(1px)}
+.main{background:var(--red);border-color:var(--red);color:#fff;min-height:56px;font-size:19px;width:100%}
+.sheet{background:var(--sheet);border-radius:6px 6px 16px 16px;border-top:12px solid var(--red);padding:12px 14px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center}
+.sheet b{font-size:84px;line-height:.95;letter-spacing:-.05em;color:var(--red);font-variant-numeric:tabular-nums;grid-row:span 2}
+.sheet h1{font-size:25px;line-height:1.1;align-self:end}.sheet p{color:var(--soft);align-self:start;font-size:16px}
+.week{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;list-style:none;border-top:2px dashed var(--line);margin-top:8px;padding-top:10px;text-align:center;font-size:13px;color:var(--soft)}
+.week i{display:block;width:26px;height:26px;margin:2px auto 0;border-radius:50%;border:2px solid var(--line);font:700 14px/22px system-ui;color:#fff}
+.week .some i{border-color:var(--red);color:var(--red)}.week .all i{background:var(--red);border-color:var(--red)}
+.stop{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px 8px 8px}.stop img{width:52px;height:52px;border-radius:12px;flex:none}
+.stop span{flex:1;line-height:1.25}.stop small{display:block;font-weight:500;font-size:15px;color:var(--soft)}.stop em{flex:none;font-style:normal;font-size:15px;color:var(--soft)}
+.stop em.done{color:var(--red);border:2px solid var(--red);border-radius:6px;padding:2px 7px;transform:rotate(-5deg)}
+.card{background:var(--sheet);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.word{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;padding:6px 12px}.word small{font-weight:500;font-size:15px;color:var(--soft)}.word>small{text-align:right}.word span small{display:block}
+.soft{color:var(--soft);font-size:16px}.note{background:var(--sheet);border-left:6px solid var(--red);border-radius:8px;padding:8px 12px;font-size:16px}
+textarea{width:100%;font:15px/1.4 ui-monospace,Menlo,monospace}
+#play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--ink)}
+#play header{display:flex;align-items:center;gap:10px;color:#fff;padding:calc(5px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 5px calc(10px + env(safe-area-inset-left))}
+#play header b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#play header button{flex:none;min-height:44px;border:0}#next{background:var(--red);color:#fff}
+#play iframe{flex:1;width:100%;height:0;border:0;background:var(--bg)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<section id="play" hidden><header><button id="back">Today</button><b id="name"></b><button id="next" hidden></button></header></section>
+<div id="live" role="status" style="position:absolute;left:-9999px"></div>
+<script>const SITE = {"back": "", "games": {"say-it-first": {"url": "../say-it-first/", "icon": "../say-it-first/icon.png"}, "tone-trainer": {"url": "../tone-trainer/", "icon": "../tone-trainer/icon.png"}, "delivery-run": {"url": "../delivery-run/", "icon": "../delivery-run/icon.png"}}};</script>
+<script>// One list of missed words, shared by the Mandarin games that are served from the same site.
+// Every game carries an identical copy of this file. The original is in the daily-mandarin repo.
+const Shared = (() => {
+  const KEY = 'mandarin-shared.v1', NAMES = { 'say-it-first': 'Say It First', 'tone-trainer': 'Tone Trainer', 'delivery-run': 'Delivery Run' };
+  const day = (d = new Date()) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  function read() {
+    const out = { words: Object.create(null), days: {} };
+    try {
+      const o = JSON.parse(localStorage.getItem(KEY)) || {};
+      for (const [hz, w] of Object.entries(o.words || {})) if (w && w.n > 0 && typeof w.py === 'string' && typeof w.en === 'string' && NAMES[w.from]) out.words[hz] = { n: Math.min(9, w.n), py: w.py, en: w.en, from: w.from, at: +w.at || 0, seen: w.seen && typeof w.seen === 'object' ? w.seen : {} };
+      for (const [d, list] of Object.entries(o.days || {})) if (Array.isArray(list)) out.days[d] = list.filter(g => NAMES[g]);
+    } catch (e) {}
+    return out;
+  }
+  function write(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; } }
+  // ok: true = right, false = missed, null = seen but not judged. Right answers in any game clear a word.
+  function note(game, word, ok) {
+    const o = read(), now = Date.now(); let w = o.words[word.hz];
+    if (!w) { if (ok !== false) return; w = o.words[word.hz] = { n: 0, seen: {} }; }
+    if (ok === false) Object.assign(w, { n: Math.min(9, w.n + 2), py: word.py, en: word.en, from: game, at: now });
+    else if (ok) w.n--;
+    w.seen[game] = now;
+    if (w.n < 1) delete o.words[word.hz];
+    write(o);
+  }
+  // Extra weight for words last missed in a different game. Takes one snapshot, so call it once per round.
+  function boost(game) { const { words } = read(); return hz => { const w = words[hz]; return w && w.from !== game ? Math.min(6, w.n) : 0; }; }
+  // Words missed in another game since this one last asked them, at most once a day. Returns that game's name.
+  function wanted(game) {
+    const { words } = read(), today = day();
+    return hz => { const w = words[hz], seen = w && +w.seen[game] || 0; return w && w.from !== game && w.at > seen && (!seen || day(new Date(seen)) < today) ? NAMES[w.from] : ''; };
+  }
+  function done(game) {
+    const o = read(), list = o.days[day()] || (o.days[day()] = []); if (!list.includes(game)) list.push(game); write(o);
+    try { if (parent !== window) parent.postMessage({ mandarinDone: game }, '*'); } catch (e) {}
+  }
+  return { KEY, NAMES, day, read, write, note, boost, wanted, done };
+})();
+if (typeof module !== 'undefined') module.exports = Shared;
+</script>
+<script>{
+const $ = id => document.getElementById(id), $app = $('app');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const STOPS = [
+  { id: 'say-it-first', mins: 5, what: 'Say today’s words aloud' },
+  { id: 'tone-trainer', mins: 3, what: 'One round of Mix-ups' },
+  { id: 'delivery-run', mins: 5, what: 'One shift of deliveries' }
+].map(s => ({ ...s, name: Shared.NAMES[s.id], ...SITE.games[s.id] }));
+const stop = id => STOPS.find(s => s.id === id), session = new Set(); // session covers browsers that refuse to save
+const doneToday = () => { const saved = Shared.read().days[Shared.day()] || []; return STOPS.filter(s => saved.includes(s.id) || session.has(Shared.day() + s.id)).map(s => s.id); };
+const nextStop = () => { const d = doneToday(); return STOPS.find(s => !d.includes(s.id)); };
+function canSave() { try { localStorage.setItem('daily-mandarin.test', '1'); localStorage.removeItem('daily-mandarin.test'); return true; } catch (e) { return false; } }
+
+function hush() { try { speechSynthesis.cancel(); } catch (e) {} }
+function say(text) {
+  hush(); if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices(), v = vs.find(v => /zh[-_]CN/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang) && !/HK|TW/i.test(v.lang));
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; if (v) u.voice = v; u.rate = .8; speechSynthesis.speak(u);
+}
+const missed = () => Object.entries(Shared.read().words).map(([hz, w]) => ({ hz, ...w })).sort((a, b) => b.n - a.n || b.at - a.at);
+const daysDone = () => new Set([...Object.entries(Shared.read().days).filter(([, l]) => l.length).map(([d]) => +d), ...(doneToday().length ? [Shared.day()] : [])]).size;
+
+function home() {
+  const now = new Date(), today = Shared.day(), d = doneToday(), to = nextStop(), words = missed(), days = Shared.read().days, n = daysDone();
+  const left = STOPS.filter(s => !d.includes(s.id)).reduce((t, s) => t + s.mins, 0);
+  const week = [6, 5, 4, 3, 2, 1, 0].map(back => { const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back), c = back ? (days[today - back] || []).length : d.length;
+    return `<li class="${c >= 3 ? 'all' : c ? 'some' : ''}" aria-label="${dt.toLocaleDateString('en', { weekday: 'long' })}: ${c} of 3 games">${dt.toLocaleDateString('en', { weekday: 'short' })}<i aria-hidden="true">${c >= 3 ? '✓' : c || ''}</i></li>`; }).join('');
+  $app.innerHTML = `${SITE.back ? `<a href="${SITE.back}">All games</a>` : ''}
+  <section class="sheet"><b>${now.getDate()}</b><h1>${now.toLocaleDateString('en', { weekday: 'long' })}</h1><p>${to ? `${d.length ? `${d.length} of 3 done. ` : 'Three games. '}About ${left} minutes${d.length ? ' left' : ''}.` : `All three done. ${n === 1 ? 'That’s your first day.' : `${n} days practised.`}`}</p><ul class="week">${week}</ul></section>
+  ${canSave() ? '' : '<p class="note">This browser is not saving progress, so missed words can’t be shared. Private browsing can cause that.</p>'}
+  ${to ? `<button class="main" data-act="go" data-id="${to.id}">${d.length ? 'Next: ' : 'Start with '}${to.name}</button>` : ''}
+  ${STOPS.map(s => `<button class="stop" data-act="go" data-id="${s.id}"><img src="${s.icon}" alt=""><span>${s.name}<small>${s.what}</small></span>${d.includes(s.id) ? '<em class="done">Done</em>' : `<em>${s.mins} min</em>`}</button>`).join('')}
+  <section class="card"><h2>Missed words${words.length ? `: ${words.length}` : ''}</h2>${words.length ? `<p class="soft">These come up more in the other games. Right answers clear them. Tap to hear one.</p>${words.slice(0, 8).map((w, i) => `<button class="word" data-act="say" data-i="${i}"><span>${esc(w.py)}<small>${esc(w.en)}</small></span><small>${Shared.NAMES[w.from]}</small></button>`).join('')}${words.length > 8 ? `<p class="soft">And ${words.length - 8} more.</p>` : ''}`
+    : '<p class="soft">Nothing here yet. A word you miss in one game appears here and comes up more in the others.</p>'}</section>
+  ${n ? '<button data-act="copy">Copy my progress</button><div id="copied"></div>' : ''}`;
+  const on = (a, fn) => $app.querySelectorAll(`[data-act="${a}"]`).forEach(b => b.onclick = () => fn(b));
+  on('go', b => { location.hash = b.dataset.id; }); on('say', b => say(words[b.dataset.i].hz)); on('copy', copy);
+}
+
+/* ---------- playing a game inside the page ---------- */
+let frame = null, current = null;
+function offer() {
+  const to = nextStop(), b = $('next'), ready = current && doneToday().includes(current.id) && (!to || to !== current);
+  b.hidden = !ready; if (ready) { b.textContent = to ? `Next: ${to.name}` : 'All done'; b.onclick = () => { location.hash = to ? to.id : ''; }; }
+}
+function route() {
+  hush(); if (frame) { try { frame.contentWindow.speechSynthesis.cancel(); } catch (e) {} frame.remove(); frame = null; }
+  current = stop(location.hash.slice(1)) || null; $('play').hidden = !current; $app.hidden = !!current;
+  if (!current) { document.title = 'Daily Mandarin'; home(); scrollTo(0, 0); return; }
+  document.title = `${current.name}, Daily Mandarin`; $('name').textContent = current.name;
+  frame = document.createElement('iframe'); frame.title = current.name; frame.allow = 'autoplay; microphone'; frame.src = current.url;
+  frame.onload = () => { try { frame.focus(); } catch (e) {} }; $('play').append(frame); offer();
+}
+$('back').onclick = () => { location.hash = ''; };
+addEventListener('hashchange', route);
+addEventListener('message', e => {
+  if (!frame || e.source !== frame.contentWindow || !e.data || !stop(e.data.mandarinDone)) return;
+  session.add(Shared.day() + e.data.mandarinDone); offer(); const to = nextStop(); $('live').textContent = to ? `Round finished. Next is ${to.name}.` : 'All three games are done for today.';
+});
+const refresh = () => { if (current) offer(); else home(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); else refresh(); });
+addEventListener('storage', e => { if (e.key === Shared.KEY) refresh(); }); addEventListener('pageshow', e => { if (e.persisted) refresh(); });
+
+async function copy() {
+  const d = new Date(), iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, box = $('copied'), words = missed();
+  const text = `### ${iso}: Daily Mandarin\n- Done today: ${doneToday().map(i => stop(i).name).join(', ') || 'none yet'}\n- Days practised: ${daysDone()}\n- Missed words: ${words.map(w => `${w.hz} ${w.py} (${w.en}, ${Shared.NAMES[w.from]})`).join('; ') || 'none'}`;
+  try { await navigator.clipboard.writeText(text); box.innerHTML = '<p class="note">Copied. Paste it into your study notes.</p>'; }
+  catch (e) { box.innerHTML = '<p class="note">Copying was blocked. Select the text below instead.</p><textarea rows="6" readonly></textarea>'; const a = box.querySelector('textarea'); a.value = text; a.focus(); a.select(); }
+}
+route();
+}
+</script>
+</body>
+</html>
