@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 r = Path(__file__).parent
-IDS = ('say-it-first', 'tone-trainer', 'delivery-run')
+IDS = ('say-it-first', 'tone-trainer', 'delivery-run', 'text-back', 'mandarin-stories')
 def page(site):
     s = (r/'app.html').read_text()
     for mark, text in (('SITE', f'const SITE = {json.dumps(site)};'), ('SHARED', (r/'shared.js').read_text()), ('MAIN', (r/'main.js').read_text())):

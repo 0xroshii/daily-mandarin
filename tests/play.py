@@ -1,15 +1,18 @@
-"""Play whole days across all four pages, served side by side as on the public site. Usage: play.py <shots folder> day|share|edge
-Expects the say-it-first, tone-trainer and delivery-run repos next to this one."""
+"""Play whole days across all four pages, served side by side as on the public site. Usage: play.py <shots folder> day|share|extras|edge
+Expects the five game repos next to this one."""
 import sys,json,threading,functools,http.server
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 here=Path(__file__).resolve().parent.parent;shots,part=Path(sys.argv[1]),sys.argv[2];errors=[]
-for g in('say-it-first','tone-trainer','delivery-run'):assert (here/'shared.js').read_text()==(here.parent/g/'shared.js').read_text(),('shared.js differs',g)
+for g in('say-it-first','tone-trainer','delivery-run','text-back','mandarin-stories'):assert (here/'shared.js').read_text()==(here.parent/g/'shared.js').read_text(),('shared.js differs',g)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(here.parent)));threading.Thread(target=srv.serve_forever,daemon=True).start()
 U=f'http://localhost:{srv.server_port}/'
-SPY="window.said=[];speechSynthesis.speak=u=>said.push(u.text);speechSynthesis.cancel=()=>{};"
+# Lines reach the test as device speech or as recorded clips; both land in said. Clips are not really played here.
+FILES={f:t for t,c in json.loads((here.parent/'say-it-first/audio/manifest.json').read_text())['clips'].items() for f in(c['n'],c['s'])}
+SPY="window.said=[];speechSynthesis.speak=u=>said.push(u.text);speechSynthesis.cancel=()=>{};{const F="+json.dumps(FILES)+""";
+HTMLMediaElement.prototype.play=function(){const t=this.dataset.say||F[this.src.split('/').pop()];if(t)said.push(t);this.dispatchEvent(new Event('playing'));return Promise.resolve()}}"""
 def ctx(b,init='',size=(375,667),when='2026-12-24T09:00:00',**k):
     c=b.new_context(viewport=dict(width=size[0],height=size[1]),**k);c.add_init_script(SPY+init);c.clock.install(time=when);g=c.new_page();g.set_default_timeout(6000)
     g.on('pageerror',lambda e:errors.append(str(e)));g.on('console',lambda m:errors.append(m.text) if m.type=='error' else None);return c,g
@@ -40,11 +43,13 @@ def answer(f):
     """Answer the open Delivery Run question by reading the game's own plan from its line."""
     k=f.locator('h2').first.inner_text();hz=f.locator('body').evaluate("said[said.length-1]")
     if k.startswith('Pack'):
-        for i,n in f.locator('body').evaluate("(_,h)=>{const o=[];for(const m of h.matchAll(/(一|两|三|四)[杯个碗](可乐|水|茶|牛奶|苹果|米饭)/g))o.push([ITEMS.find(i=>i.hz===m[2]).id,' 一两三四'.indexOf(m[1])]);return o}",hz):
+        for i,n in f.locator('body').evaluate("(_,h)=>{const o=[];for(const i of ITEMS)for(let n=1;n<5;n++)if(h.includes(' 一两三四'[n]+i.m+i.hz+'。'))o.push([i.id,n]);return o}",hz):
             for _ in range(n):f.locator(f'.add[data-i={i}]').click()
         f.locator('[data-act=pack]').click()
     elif k.startswith('Which way'):
         n=f.locator('.bar').get_attribute('aria-valuenow');f.locator('[data-w=%s]'%dict(左='left',前='ahead',右='right')[hz[1]]).click();f.locator(f'.bar:not([aria-valuenow="{n}"])').wait_for();return
+    elif k.startswith('How much'):
+        v=f.locator('body').evaluate("(_,h)=>{for(let v=1;v<2000;v++)if('一共'+price(v).hz+'。'===h)return v}",hz);f.locator(f'[data-act=pay][data-v="{v}"]').click()
     elif k.startswith('Which house'):
         n=f.locator('body').evaluate("(_,h)=>{for(let n=1;n<200;n++)if('我家是'+number(n).hz+'号。'===h)return n}",hz);f.locator(f'[data-act=door][data-n="{n}"]').click()
     else:
@@ -53,7 +58,9 @@ def answer(f):
 def deliver(f,mistake=None):
     """A Morning shift. mistake(f, question, line) may make one wrong answer first. Returns the lines heard."""
     f.locator('[data-l="1"]').click();heard=[]
-    for _ in range(18):
+    for _ in range(40):
+        f.locator('h2,[data-act=home]').first.wait_for()
+        if f.locator('[data-act=home]').count():break
         k=f.locator('h2').first.inner_text();hz=f.locator('body').evaluate("said[said.length-1]");heard.append(hz)
         if mistake:mistake(f,k,hz)
         answer(f)
@@ -76,7 +83,7 @@ with sync_playwright() as p:
         c,g=ctx(b);D,S_,T=U+'delivery-run/',U+'say-it-first/',U+'tone-trainer/';hit={}
         def slip(f,k,hz):
             if k.startswith('Pack') and 'n' not in hit and '两' in hz:
-                i=f.locator('body').evaluate("(_,h)=>ITEMS.find(i=>h.includes(i.hz)).id",hz);f.locator(f'.add[data-i={i}]').click();f.locator('[data-act=pack]').click();hit['n']=1;f.locator('[data-act=empty]').click()
+                i=f.locator('body').evaluate("(_,h)=>ITEMS.find(i=>h.includes(i.m+i.hz+'。')).id",hz);f.locator(f'.add[data-i={i}]').click();f.locator('[data-act=pack]').click();hit['n']=1;f.locator('[data-act=empty]').click()
             if hz=='谢谢你！' and 't' not in hit:f.locator('body').evaluate("()=>{const r=TALK[0].right.py;[...document.querySelectorAll('[data-act=talk]')].find(b=>b.innerText!==r).click()}");hit['t']=1
         for _ in range(12):
             g.goto(D);deliver(g,slip)
@@ -100,6 +107,16 @@ with sync_playwright() as p:
         # Right answers clear a word.
         g.goto(T);g.evaluate("()=>{Shared.write({words:{猫:{n:2,py:'māo',en:'cat',from:'say-it-first',at:1,seen:{}}},days:{}});Shared.note('tone-trainer',{hz:'猫',py:'māo',en:'cat'},true)}");assert words(g)['猫']['n']==1
         g.evaluate("Shared.note('delivery-run',{hz:'猫',py:'māo',en:'cat'},true)");assert not words(g)
+    if part=='extras':
+        # Optional games: they can be ticked off and share words, but never count towards the three.
+        c,g=ctx(b);g.goto(U+'daily-mandarin/');g.get_by_text('If you have more time').wait_for()
+        for i,(id,name,start) in enumerate((('text-back','Text Back','.main'),('mandarin-stories','Graded Stories','.story'))):
+            g.locator(f'[data-id={id}]').click();f=g.frame_locator('iframe');f.locator(start).first.wait_for();assert g.locator('#name').inner_text()==name and not g.locator('#next').is_visible()
+            f.locator('body').evaluate("(_,a)=>{Shared.note(a[0],{hz:a[1],py:'x',en:'y'},false);Shared.done(a[0])}",[id,'六零'[i]]);g.get_by_role('button',name='Next: Say It First').wait_for()
+            g.click('#back');g.get_by_text('Three games. About 13 minutes.').wait_for();assert g.locator('em.done').count()==i+1;fit(g,name)
+        assert g.locator('.word').count()==2 and g.locator('.week .some').count()==1 and not g.locator('.week .all').count();g.screenshot(path=shots/'extras.png',full_page=True)
+        g.goto(U+'say-it-first/');r=speak(g);assert {('Missed in Text Back','六'),('Missed in Graded Stories','零')}<=set(r),r
+        g.goto(U+'daily-mandarin/');g.get_by_text('1 of 3 done').wait_for();c.clock.set_system_time('2026-12-25T09:00:00');g.reload();assert g.locator('.week .some').count()==1
     if part=='edge':
         for size in((320,568),(1280,800)):
             c,g=ctx(b,size=size);g.goto(U+'daily-mandarin/');g.evaluate("()=>{const w={};for(const [h,p,e] of [['你会说汉语吗','Nǐ huì shuō Hànyǔ ma','Can you speak Chinese?'],...'一二三四五六七八九'.split('').map(x=>[x,'liù','six'])])w[h]={n:3,py:p,en:e,from:'delivery-run',at:1,seen:{}};Shared.write({words:w,days:{20809:['say-it-first'],20808:['say-it-first','tone-trainer','delivery-run']}})}")
