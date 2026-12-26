@@ -2,7 +2,9 @@
 import json
 from pathlib import Path
 r = Path(__file__).parent
-IDS = ('say-it-first', 'tone-trainer', 'delivery-run', 'text-back', 'mandarin-stories')
+IDS = ('say-it-first', 'tone-trainer', 'delivery-run', 'text-back', 'mandarin-stories', 'mandarin-arcade', 'street-talk', 'photo-market')
+URLS = {g: f'../{g}/' for g in IDS}
+URLS.update({'street-talk': '../street-talk/?lang=zh-CN', 'photo-market': '../photo-market/mandarin/'})
 def page(site):
     s = (r/'app.html').read_text()
     for mark, text in (('SITE', f'const SITE = {json.dumps(site)};'), ('SHARED', (r/'shared.js').read_text()), ('MAIN', (r/'main.js').read_text())):
@@ -16,7 +18,7 @@ head = '''<meta name="description" content="A short daily Mandarin practice: spe
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 '''
-public = page({'back': '', 'games': {g: {'url': f'../{g}/', 'icon': f'../{g}/icon.png'} for g in IDS}})
+public = page({'back': '', 'games': {g: {'url': URLS[g], 'icon': f'../{g}/icon.png'} for g in IDS}})
 (r/'index.html').write_text(public.replace('<title>', head + '<title>', 1))
 (r/'dist').mkdir(exist_ok=True)
 (r/'dist/daily-mandarin.html').write_text(page({'back': './index.html', 'games': {g: {'url': f'./{g}.html', 'icon': f'icons/{g}.png'} for g in IDS}}))

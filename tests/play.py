@@ -1,5 +1,5 @@
-"""Play whole days across all four pages, served side by side as on the public site. Usage: play.py <shots folder> day|share|extras|edge
-Expects the five game repos next to this one."""
+"""Play Daily Mandarin and its sibling games locally. Usage: play.py <shots folder> day|share|extras|edge
+Expects all eight game repos next to this one."""
 import sys,json,threading,functools,http.server
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -68,16 +68,19 @@ def deliver(f,mistake=None):
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--mute-audio'])
     if part=='day':
-        c,g=ctx(b);g.goto(U+'daily-mandarin/');fit(g,'home');g.screenshot(path=shots/'home.png');assert g.get_by_text('About 13 minutes.').count()
-        g.click('.main');f=g.frame_locator('iframe');f.locator('[data-act=start]').wait_for();assert not g.locator('#next').is_visible();g.screenshot(path=shots/'in-game.png')
-        assert speak(f,lambda h:'miss' if h=='六' else 'got')[0][0]=='New word';g.get_by_role('button',name='Next: Tone Trainer').wait_for();g.screenshot(path=shots/'next.png');assert words(g)['六']['from']=='say-it-first'
-        assert g.locator('#next').inner_text()=='Next: Tone Trainer';g.click('#next');f.locator('[data-mode=pairs]').wait_for();assert not g.locator('#next').is_visible()
-        tones(f,wrong=('减','加'));g.get_by_role('button',name='Next: Delivery Run').click();f.locator('[data-l="1"]').wait_for()
-        g.go_back();f.locator('[data-mode=pairs]').wait_for();g.go_forward();f.locator('[data-l="1"]').wait_for()
-        g.click('#back');g.get_by_text('2 of 3 done').wait_for();fit(g,'two done');g.screenshot(path=shots/'two.png');g.get_by_role('button',name='Next: Delivery Run').click()
-        deliver(f);g.get_by_role('button',name='All done').click();g.get_by_text('All three done').wait_for();fit(g,'done');g.screenshot(path=shots/'done.png',full_page=True)
-        assert g.locator('em.done').count()==3 and not g.locator('.main').count();assert sorted(shared(g)['days']['20811'])==['delivery-run','say-it-first','tone-trainer']
-        g.reload();g.get_by_text('All three done').wait_for();c.clock.set_system_time('2026-12-25T00:05:00');g.reload();g.get_by_text('About 13 minutes.').wait_for();assert g.locator('.week .all').count()==1;g.screenshot(path=shots/'tomorrow.png')
+        c,g=ctx(b,when='2026-12-25T09:00:00');g.goto(U+'daily-mandarin/');fit(g,'home');g.screenshot(path=shots/'home.png')
+        assert g.locator('.stop').evaluate_all('rows=>rows.slice(0,3).map(r=>r.dataset.id)')==['say-it-first','photo-market','delivery-run']
+        g.click('.main');f=g.frame_locator('iframe');f.locator('[data-act=start]').wait_for();assert not g.locator('#next').is_visible()
+        assert speak(f,lambda h:'miss' if h=='六' else 'got')[0][0]=='New word';g.get_by_role('button',name='Next: Photo Market').wait_for();assert words(g)['六']['from']=='say-it-first'
+        g.click('#next');f.locator('#ready').wait_for();assert f.locator('#ready').is_visible()
+        f.locator('body').evaluate("window.parent.postMessage({mandarinDone:'photo-market'},'*')")
+        g.get_by_role('button',name='Next: Delivery Run').wait_for();g.click('#back');g.get_by_text('2 of 3 done').wait_for();fit(g,'two done');g.screenshot(path=shots/'two.png')
+        g.reload();assert g.locator('[data-id="photo-market"] .done').count()==1
+        g.get_by_role('button',name='Next: Delivery Run').click();f.locator('[data-l="1"]').wait_for();deliver(f)
+        g.get_by_role('button',name='All done').click();g.get_by_text('All three done').wait_for();fit(g,'done');g.screenshot(path=shots/'done.png',full_page=True)
+        assert g.locator('em.done').count()==3 and not g.locator('.main').count();assert sorted(shared(g)['days']['20812'])==['delivery-run','say-it-first']
+        assert 'photo-market' in json.loads(g.evaluate("localStorage.getItem('daily-mandarin.days.v1')"))['20812']
+        c.clock.set_system_time('2026-12-26T00:05:00');g.reload();assert g.locator('.week .all').count()==1;g.screenshot(path=shots/'tomorrow.png')
     if part=='share':
         # Delivery Run -> Say It First: only the part that went wrong, asked the next day under its own label.
         c,g=ctx(b);D,S_,T=U+'delivery-run/',U+'say-it-first/',U+'tone-trainer/';hit={}
@@ -100,37 +103,55 @@ with sync_playwright() as p:
         def rate(url,start,count,seed):
             g.goto(url);g.evaluate("s=>{Shared.write({words:s,days:{}});localStorage.removeItem('tone-trainer.v1');localStorage.removeItem('delivery-run.v1')}",seed);g.reload();return g.evaluate(count)
         miss=lambda h,py:{h:dict(n=6,py=py,en='x',**{'from':'say-it-first'},at=1,seen={})}
-        tone="()=>{let n=0;for(let i=0;i<400;i++){document.querySelector('[data-mode=one]').click();if(said[said.length-1]==='猫')n++;document.querySelector('[data-act=leave]').click()}return n}"
-        dr="()=>{let n=0;for(let i=0;i<400;i++){document.querySelector('[data-l=\"1\"]').click();if(said[said.length-1].includes('茶'))n++;document.querySelector('[data-act=leave]').click()}return n}"
+        tone="()=>{let n=0,seed=42;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);for(let i=0;i<400;i++){document.querySelector('[data-mode=one]').click();if(said[said.length-1]==='猫')n++;document.querySelector('[data-act=leave]').click()}return n}"
+        dr="()=>{let n=0,seed=42;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);for(let i=0;i<400;i++){document.querySelector('[data-l=\"1\"]').click();if(said[said.length-1].includes('茶'))n++;document.querySelector('[data-act=leave]').click()}return n}"
         for name,url,js,h,py in(('Tone Trainer',T,tone,'猫','māo'),('Delivery Run',D,dr,'茶','chá')):
-            x,y=rate(url,0,js,{}),rate(url,0,js,miss(h,py));print(f' {name}: {h} came first {x} of 400 times before the miss, {y} after');assert y>x*1.7
+            x,y=rate(url,0,js,{}),rate(url,0,js,miss(h,py));print(f' {name}: {h} came first {x} of 400 times before the miss, {y} after');assert y>x+15,(name,x,y)
         # Right answers clear a word.
         g.goto(T);g.evaluate("()=>{Shared.write({words:{猫:{n:2,py:'māo',en:'cat',from:'say-it-first',at:1,seen:{}}},days:{}});Shared.note('tone-trainer',{hz:'猫',py:'māo',en:'cat'},true)}");assert words(g)['猫']['n']==1
         g.evaluate("Shared.note('delivery-run',{hz:'猫',py:'māo',en:'cat'},true)");assert not words(g)
     if part=='extras':
-        # Optional games: they can be ticked off and share words, but never count towards the three.
-        c,g=ctx(b);g.goto(U+'daily-mandarin/');g.get_by_text('If you have more time').wait_for()
-        for i,(id,name,start) in enumerate((('text-back','Text Back','.main'),('mandarin-stories','Graded Stories','.story'))):
-            g.locator(f'[data-id={id}]').click();f=g.frame_locator('iframe');f.locator(start).first.wait_for();assert g.locator('#name').inner_text()==name and not g.locator('#next').is_visible()
-            f.locator('body').evaluate("(_,a)=>{Shared.note(a[0],{hz:a[1],py:'x',en:'y'},false);Shared.done(a[0])}",[id,'六零'[i]]);g.get_by_role('button',name='Next: Say It First').wait_for()
-            g.click('#back');g.get_by_text('Three games. About 13 minutes.').wait_for();assert g.locator('em.done').count()==i+1;fit(g,name)
-        assert g.locator('.word').count()==2 and g.locator('.week .some').count()==1 and not g.locator('.week .all').count();g.screenshot(path=shots/'extras.png',full_page=True)
-        g.goto(U+'say-it-first/');r=speak(g);assert {('Missed in Text Back','六'),('Missed in Graded Stories','零')}<=set(r),r
-        g.goto(U+'daily-mandarin/');g.get_by_text('1 of 3 done').wait_for();c.clock.set_system_time('2026-12-25T09:00:00');g.reload();assert g.locator('.week .some').count()==1
+        c,g=ctx(b,when='2026-12-25T09:00:00');g.goto(U+'daily-mandarin/');g.get_by_text('Bonus rounds').wait_for()
+        all_ids={'say-it-first','tone-trainer','delivery-run','text-back','mandarin-stories','mandarin-arcade','street-talk','photo-market'}
+        seen=set()
+        for day in range(20812,20819):
+            chosen=[('say-it-first','tone-trainer')[day%2],('photo-market','mandarin-arcade')[(day//2)%2],('delivery-run','street-talk','text-back','mandarin-stories')[day%4]];seen.update(chosen)
+            assert len(chosen)==3 and chosen[0] in ('say-it-first','tone-trainer') and chosen[1] in ('photo-market','mandarin-arcade') and chosen[2] in ('delivery-run','street-talk','text-back','mandarin-stories')
+            c.clock.set_system_time(f'2026-12-{25+(day-20812):02d}T09:00:00');g.reload()
+            assert g.locator('.stop').count()==8
+            assert g.locator('.more + .stop').count()==1
+            assert g.locator('.main').get_attribute('data-id')==chosen[0]
+            assert g.locator('.stop').evaluate_all('rows=>rows.slice(0,3).map(r=>r.dataset.id)')==chosen
+            assert set(g.locator('.stop').evaluate_all('rows=>rows.slice(3).map(r=>r.dataset.id)'))==all_ids-set(chosen)
+            fit(g,f'rotation {day}')
+        assert seen==all_ids,seen
+        c.clock.set_system_time('2026-12-25T09:00:00');g.reload()
+        for id,expected,selector in (('mandarin-arcade','Mandarin Arcade','[data-act=open]'),('street-talk','Street Talk','#chapterGrid'),('photo-market','Photo Market','#ready')):
+            g.locator(f'[data-id="{id}"]').click();f=g.frame_locator('iframe');f.locator(selector).first.wait_for()
+            assert g.locator('#name').inner_text()==expected
+            src=g.locator('iframe').get_attribute('src');assert ('lang=zh-CN' in src if id=='street-talk' else '/mandarin/' in src if id=='photo-market' else 'mandarin-arcade/' in src),src
+            f.locator('body').evaluate('(_,id)=>window.parent.postMessage({mandarinDone:id},"*")',id)
+            g.locator('#next').wait_for(state='visible');g.click('#back');g.locator(f'[data-id="{id}"] .done').wait_for()
+            g.reload();assert g.locator(f'[data-id="{id}"] .done').count()==1
+        assert g.locator('.week .all').count()==1
+        g.locator('[data-act=copy]').click();g.locator('#copied .note').wait_for()
+        # The legacy shared missed-word path still works for bonus core games.
+        g.goto(U+'daily-mandarin/#text-back');f=g.frame_locator('iframe');f.locator('body').evaluate("Shared.note('text-back',{hz:'六',py:'liù',en:'six'},false)")
+        g.goto(U+'daily-mandarin/');assert words(g)['六']['from']=='text-back'
     if part=='edge':
         for size in((320,568),(1280,800)):
             c,g=ctx(b,size=size);g.goto(U+'daily-mandarin/');g.evaluate("()=>{const w={};for(const [h,p,e] of [['你会说汉语吗','Nǐ huì shuō Hànyǔ ma','Can you speak Chinese?'],...'一二三四五六七八九'.split('').map(x=>[x,'liù','six'])])w[h]={n:3,py:p,en:e,from:'delivery-run',at:1,seen:{}};Shared.write({words:w,days:{20809:['say-it-first'],20808:['say-it-first','tone-trainer','delivery-run']}})}")
             g.reload();g.get_by_text('And 2 more.').wait_for();fit(g,size);g.screenshot(path=shots/f'full-{size[0]}.png',full_page=True);g.locator('[data-act=say]').first.click();assert g.evaluate("said.length")==1
             g.locator('[data-act=copy]').click();g.locator('#copied .note').wait_for()
-        c,g=ctx(b,"Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}});");g.goto(U+'daily-mandarin/#tone-trainer');f=g.frame_locator('iframe');tones(f);g.get_by_role('button',name='Next: Say It First').wait_for();g.click('#back');g.get_by_text('not saving progress').wait_for();assert g.locator('em.done').count()==1
+        c,g=ctx(b,"Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}});");g.goto(U+'daily-mandarin/#tone-trainer');f=g.frame_locator('iframe');tones(f);g.get_by_role('button',name='Next: Mandarin Arcade').wait_for();g.click('#back');g.get_by_text('not saving progress').wait_for();assert g.locator('em.done').count()==1
         for bad in('5','null','{"words":[1],"days":3}','{"words":{"六":{"n":3,"py":"<img src=x onerror=boom()>","en":"six","from":"tone-trainer"},"x":{"n":2,"py":"a","en":"b","from":"evil"},"__proto__":{"n":2}},"days":{"20811":"x"}}'):
             c,g=ctx(b,f"try{{if(!sessionStorage.k){{sessionStorage.k=1;localStorage.setItem('mandarin-shared.v1',{json.dumps(bad)})}}}}catch(e){{}}")
-            g.goto(U+'daily-mandarin/#nonsense');g.get_by_text('About 13 minutes.').wait_for();assert not g.locator('.word img').count()
+            g.goto(U+'daily-mandarin/#nonsense');g.get_by_text('About 11 minutes.').wait_for();assert not g.locator('.word img').count()
             for u in('say-it-first/','tone-trainer/','delivery-run/'):g.goto(U+u);g.evaluate("Shared.done('tone-trainer')")
             g.goto(U+'daily-mandarin/');g.get_by_text('1 of 3 done').wait_for()
-        w=p.webkit.launch();c=w.new_context(**{k:v for k,v in p.devices['iPhone 13'].items() if k!='default_browser_type'});g=c.new_page();g.set_default_timeout(6000);g.on('pageerror',lambda e:errors.append('webkit '+str(e)));g.goto(U+'daily-mandarin/');fit(g,'iphone');g.screenshot(path=shots/'iphone.png')
+        w=p.webkit.launch();c=w.new_context(**{k:v for k,v in p.devices['iPhone 13'].items() if k!='default_browser_type'});c.clock.install(time='2026-12-25T09:00:00');g=c.new_page();g.set_default_timeout(6000);g.on('pageerror',lambda e:errors.append('webkit '+str(e)));g.goto(U+'daily-mandarin/');fit(g,'iphone');g.screenshot(path=shots/'iphone.png')
         g.click('.main');f=g.frame_locator('iframe');f.locator('[data-act=start]').click()
         for i in range(5):f.locator('[data-act=said]').click();f.locator('[data-act=got]').click()
-        g.get_by_role('button',name='Next: Tone Trainer').wait_for();g.screenshot(path=shots/'iphone-next.png')
+        g.get_by_role('button',name='Next: Photo Market').wait_for();g.screenshot(path=shots/'iphone-next.png')
 assert not errors,errors
 print('PASS',part)

@@ -2,19 +2,31 @@
 
 **Play Live:** https://0xroshii.github.io/daily-mandarin/
 
-One start page for a short daily practice: [Say It First](https://github.com/0xroshii/say-it-first) (speaking), [Tone Trainer](https://github.com/0xroshii/tone-trainer) (tones) and [Delivery Run](https://github.com/0xroshii/delivery-run) (listening).
+One hub for eight Mandarin games. Each day offers three short stops (about 12–15 minutes): one for speaking and tones, one for vocabulary and patterns, and one for real-world context. The five games not scheduled today remain playable in **Bonus rounds**. Completed rounds get a Done stamp; the next scheduled stop is one tap away.
 
-- **One button** opens today's first game. When a round ends, the next game is one tap away.
-- **Shared missed words.** Miss a word in one game and it comes up more in the others. Right answers clear it.
-- **More time?** [Text Back](https://github.com/0xroshii/text-back) (texting) and Graded Stories (listening to short stories) are optional. The day counts as done without them.
-- **Private.** Progress is saved only in your browser. The list is shared only between games on the same site and browser.
+The rotation is deterministic by local calendar day (`Shared.day()`):
+
+| Slot | Choice |
+| --- | --- |
+| Speak & Tones | even day: Say It First; odd day: Tone Trainer |
+| Vocab & Patterns | `floor(day / 2)` even: Photo Market; odd: Mandarin Arcade |
+| Real Context | `day % 4`: 0 Delivery Run, 1 Street Talk, 2 Text Back, 3 Graded Stories |
+
+The seven-day strip uses that day's scheduled stops. A day is complete with all three scheduled stops (or any three games), and bonus games can be completed anytime. Progress remains private in your browser: the five original games share missed words through `mandarin-shared.v1`; the hub stores completion pings from the added games in `daily-mandarin.days.v1`, without altering the shared-word data.
+
+Street Talk opens in Mandarin (`zh-CN`) and Photo Market opens Mandarin Snap. The standalone games retain their other languages outside this hub.
 
 ## Develop
-`shared.js` is the shared list. The five game repos carry identical copies, and `tests/play.py` fails if they differ. Keep all six repos side by side, then run `python3 build.py`.
+
+Keep all eight game repositories side by side. `shared.js` must stay identical in Daily Mandarin and the five original games (Say It First, Tone Trainer, Delivery Run, Text Back, Graded Stories). Generate `index.html` and the offline hub with:
 
 ```bash
-mkdir -p /tmp/shots; for part in day share extras edge; do uv run --no-project --with playwright python tests/play.py /tmp/shots $part; done
+python3 build.py
+mkdir -p /tmp/shots-hub
+for part in day share extras edge; do uv run --no-project --with playwright python tests/play.py /tmp/shots-hub "$part"; done
 ```
+
+The public hub uses sibling game URLs. The offline `dist/daily-mandarin.html` expects sibling standalone HTML files and icons in `icons/` for all eight games.
 
 ## License
 [MIT License](LICENSE)
