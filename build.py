@@ -1,16 +1,38 @@
-"""Write index.html (public page, next to the games' own pages) and dist/daily-mandarin.html (for a folder that holds every game as one file)."""
+"""Write the public hub and a single-file offline hub with sibling game links."""
+from base64 import b64encode
 import json
 from pathlib import Path
+
 r = Path(__file__).parent
 IDS = ('say-it-first', 'tone-trainer', 'delivery-run', 'text-back', 'mandarin-stories', 'mandarin-arcade', 'street-talk', 'photo-market')
 URLS = {g: f'../{g}/' for g in IDS}
 URLS.update({'street-talk': '../street-talk/?lang=zh-CN', 'photo-market': '../photo-market/mandarin/'})
-def page(site):
+
+
+def webp(name):
+    data = (r / 'assets' / f'{name}.webp').read_bytes()
+    return 'data:image/webp;base64,' + b64encode(data).decode('ascii')
+
+
+art = {g: webp(f'icons/{g}') for g in IDS}
+art['rooftop'] = webp('rooftop')
+
+
+def page(urls, back=''):
+    site = {'back': back, 'games': {g: {'url': url} for g, url in urls.items()}}
+    scripts = {
+        'SITE': f'const SITE = {json.dumps(site)};',
+        'ART': 'const ART = ' + json.dumps(art, separators=(',', ':')) + ';',
+        'SHARED': (r/'shared.js').read_text(),
+        'MAIN': (r/'main.js').read_text(),
+    }
     s = (r/'app.html').read_text()
-    for mark, text in (('SITE', f'const SITE = {json.dumps(site)};'), ('SHARED', (r/'shared.js').read_text()), ('MAIN', (r/'main.js').read_text())):
+    for mark, text in scripts.items():
         assert s.count(f'/*{mark}*/') == 1
         s = s.replace(f'/*{mark}*/', text)
     return s
+
+
 head = '''<meta name="description" content="A short daily Mandarin practice: speaking, tones and listening, with one shared list of missed words.">
 <meta property="og:title" content="Daily Mandarin">
 <meta property="og:description" content="Three short Mandarin games a day that share the words you miss.">
@@ -18,13 +40,15 @@ head = '''<meta name="description" content="A short daily Mandarin practice: spe
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 '''
-public = page({'back': '', 'games': {g: {'url': URLS[g], 'icon': f'../{g}/icon.png'} for g in IDS}})
-(r/'index.html').write_text(public.replace('<title>', head + '<title>', 1))
-(r/'dist').mkdir(exist_ok=True)
-offline_games = {g: {'url': f'./{g}.html', 'icon': f'icons/{g}.png'} for g in IDS}
+offline_games = {g: f'./{g}.html' for g in IDS}
 offline_games.update({
-    'street-talk': {'url': './street-talk-mandarin.html?lang=zh-CN', 'icon': 'icons/street-talk-mandarin.png'},
-    'photo-market': {'url': './mandarin-photo-match.html', 'icon': 'icons/mandarin-photo-match.png'},
+    'street-talk': './street-talk-mandarin.html?lang=zh-CN',
+    'photo-market': './mandarin-photo-match.html',
 })
-(r/'dist/daily-mandarin.html').write_text(page({'back': './index.html', 'games': offline_games}))
-print(len(public), 'characters')
+(r/'dist').mkdir(exist_ok=True)
+for path, html in [
+    (r/'index.html', page(URLS).replace('<title>', head + '<title>', 1)),
+    (r/'dist/daily-mandarin.html', page(offline_games, './index.html')),
+]:
+    path.write_text(html, encoding='utf-8')
+    print(path.relative_to(r), path.stat().st_size, 'bytes')

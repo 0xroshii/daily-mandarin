@@ -58,17 +58,29 @@ function say(text) {
 }
 const missed = () => Object.entries(Shared.read().words).map(([hz, w]) => ({ hz, ...w })).sort((a, b) => b.n - a.n || b.at - a.at);
 const daysDone = () => Object.values(days()).filter(list => list.length).length;
-const row = (s, done) => `<button class="stop" data-act="go" data-id="${s.id}"><img src="${s.icon}" alt=""><span>${s.name}<small>${s.what}</small></span>${done.includes(s.id) ? '<em class="done">Done</em>' : `<em>${s.mins} min</em>`}</button>`;
+const seal = '<svg class="seal" aria-hidden="true" viewBox="0 0 32 32"><use href="#seal"/></svg>';
+const row = (s, done, next) => `<button class="stop${s === next ? ' upcoming' : ''}" data-act="go" data-id="${s.id}">
+  <img src="${ART[s.id]}" alt=""><span>${s.name}<small>${s.what}</small></span>
+  ${done.includes(s.id) ? `<em class="done">${seal}Done</em>` : `<em>${s.mins} min</em>`}
+</button>`;
 function home() {
   const now = new Date(), today = Shared.day(), stops = todayStops(), bonus = bonusStops(), d = doneToday(), dx = doneBonus(), to = nextStop(), words = missed(), saved = days(), n = daysDone();
   const left = stops.filter(s => !d.includes(s.id)).reduce((t, s) => t + s.mins, 0);
   const week = [6, 5, 4, 3, 2, 1, 0].map(back => { const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back), was = saved[today - back] || [], c = stopsForDay(today - back).filter(s => was.includes(s.id)).length, all = c === 3 || was.length >= 3, any = was.length;
-    return `<li class="${all ? 'all' : any ? 'some' : ''}" aria-label="${dt.toLocaleDateString('en', { weekday: 'long' })}: ${c} of 3 scheduled games${any && !c ? ', bonus practice' : ''}">${dt.toLocaleDateString('en', { weekday: 'short' })}<i aria-hidden="true">${all ? '✓' : c || (any ? '+' : '')}</i></li>`; }).join('');
+    const mark = all ? seal : c || (any ? '+' : '');
+    return `<li class="${all ? 'all' : any ? 'some' : ''}" data-count="${c}" ${back === 0 ? 'aria-current="date"' : ''} aria-label="${dt.toLocaleDateString('en', { weekday: 'long' })}: ${c} of 3 scheduled games${any && !c ? ', bonus practice' : ''}">${dt.toLocaleDateString('en', { weekday: 'short' })}<i aria-hidden="true">${mark}</i></li>`; }).join('');
   $app.innerHTML = `${SITE.back ? `<a href="${SITE.back}">All games</a>` : ''}
-  <section class="sheet"><b>${now.getDate()}</b><h1>${now.toLocaleDateString('en', { weekday: 'long' })}</h1><p>${to ? `${d.length ? `${d.length} of 3 done. ` : 'Three games. '}About ${left} minutes${d.length ? ' left' : ''}.` : `All three done. ${n === 1 ? 'That’s your first day.' : `${n} days practised.`}`}</p><ul class="week">${week}</ul></section>
+  <section class="sheet">
+    <svg class="binding" aria-hidden="true" width="100%" height="32"><use href="#ring" x="17%"/><use href="#ring" x="83%"/></svg>
+    <b>${now.getDate()}</b>
+    <h1>${now.toLocaleDateString('en', { weekday: 'long' })}</h1>
+    <img class="rooftop" src="${ART.rooftop}" alt="">
+    <p>${to ? `${d.length ? `${d.length} of 3 done. ` : 'Three games. '}About ${left} minutes${d.length ? ' left' : ''}.` : `All three done. ${n === 1 ? 'That’s your first day.' : `${n} days practised.`}`}</p>
+    <ul class="week">${week}</ul>
+  </section>
   ${canSave() ? '' : '<p class="note">This browser is not saving progress, so missed words can’t be shared. Private browsing can cause that.</p>'}
   ${to ? `<button class="main" data-act="go" data-id="${to.id}">${d.length ? 'Next: ' : 'Start with '}${to.name}</button>` : ''}
-  ${stops.map(s => row(s, d)).join('')}
+  ${stops.map(s => row(s, d, to)).join('')}
   <h2 class="more">Bonus rounds</h2>${bonus.map(s => row(s, dx)).join('')}
   <section class="card"><h2>Missed words${words.length ? `: ${words.length}` : ''}</h2>${words.length ? `<p class="soft">These come up more in the other games. Right answers clear them. Tap to hear one.</p>${words.slice(0, 8).map((w, i) => `<button class="word" data-act="say" data-i="${i}"><span>${esc(w.py)}<small>${esc(w.en)}</small></span><small>${esc(stop(w.from)?.name || Shared.NAMES[w.from] || '')}</small></button>`).join('')}${words.length > 8 ? `<p class="soft">And ${words.length - 8} more.</p>` : ''}`
     : '<p class="soft">Nothing here yet. A word you miss in one game appears here and comes up more in the others.</p>'}</section>
