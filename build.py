@@ -1,12 +1,32 @@
-"""Write the public hub and a single-file offline hub with sibling game links."""
+"""Write the public hub and a single-file offline hub with sibling game links for Mandarin, Thai, and Greek."""
 from base64 import b64encode
 import json
 from pathlib import Path
 
 r = Path(__file__).parent
 IDS = ('say-it-first', 'tone-trainer', 'delivery-run', 'text-back', 'mandarin-stories', 'mandarin-arcade', 'street-talk', 'photo-market')
-URLS = {g: f'../{g}/' for g in IDS}
-URLS.update({'street-talk': '../street-talk/?lang=zh-CN', 'photo-market': '../photo-market/mandarin/'})
+
+
+def make_urls(offline=False):
+    if not offline:
+        zh = {g: {'url': f'../{g}/'} for g in IDS}
+        zh['street-talk'] = {'url': '../street-talk/?lang=zh-CN'}
+        zh['photo-market'] = {'url': '../photo-market/mandarin/'}
+        th = {g: {'url': f'../{g}/?lang=th-TH'} for g in IDS if g != 'mandarin-arcade'}
+        th['photo-market'] = {'url': '../photo-market/thai/'}
+        el = {g: {'url': f'../{g}/?lang=el-GR'} for g in IDS if g != 'mandarin-arcade'}
+        el['photo-market'] = {'url': '../photo-market/greek/'}
+        return {'zh-CN': zh, 'th-TH': th, 'el-GR': el}
+    zh = {g: {'url': f'./{g}.html'} for g in IDS}
+    zh['street-talk'] = {'url': './street-talk-mandarin.html?lang=zh-CN'}
+    zh['photo-market'] = {'url': './mandarin-photo-match.html'}
+    th = {g: {'url': f'./{g}.html?lang=th-TH'} for g in IDS if g != 'mandarin-arcade'}
+    th['street-talk'] = {'url': './street-talk-mandarin.html?lang=th-TH'}
+    th['photo-market'] = {'url': './thai-photo-match.html'}
+    el = {g: {'url': f'./{g}.html?lang=el-GR'} for g in IDS if g != 'mandarin-arcade'}
+    el['street-talk'] = {'url': './street-talk-mandarin.html?lang=el-GR'}
+    el['photo-market'] = {'url': './greek-photo-match.html'}
+    return {'zh-CN': zh, 'th-TH': th, 'el-GR': el}
 
 
 def webp(name):
@@ -18,8 +38,9 @@ art = {g: webp(f'icons/{g}') for g in IDS}
 art['rooftop'] = webp('rooftop')
 
 
-def page(urls, back=''):
-    site = {'back': back, 'games': {g: {'url': url} for g, url in urls.items()}}
+def page(offline=False, back=''):
+    langs = make_urls(offline=offline)
+    site = {'back': back, 'games': langs['zh-CN'], 'langs': langs}
     scripts = {
         'SITE': f'const SITE = {json.dumps(site)};',
         'ART': 'const ART = ' + json.dumps(art, separators=(',', ':')) + ';',
@@ -33,22 +54,17 @@ def page(urls, back=''):
     return s
 
 
-head = '''<meta name="description" content="A short daily Mandarin practice: speaking, tones and listening, with one shared list of missed words.">
-<meta property="og:title" content="Daily Mandarin">
-<meta property="og:description" content="Three short Mandarin games a day that share the words you miss.">
+head = '''<meta name="description" content="A short daily language practice in Mandarin, Thai, and Greek: speaking, tones/stress, vocabulary and listening, with per-language missed words.">
+<meta property="og:title" content="Daily Mandarin · Thai · Greek">
+<meta property="og:description" content="Three short language games a day that share the words you miss.">
 <meta property="og:image" content="https://0xroshii.github.io/daily-mandarin/icon.png">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 '''
-offline_games = {g: f'./{g}.html' for g in IDS}
-offline_games.update({
-    'street-talk': './street-talk-mandarin.html?lang=zh-CN',
-    'photo-market': './mandarin-photo-match.html',
-})
 (r/'dist').mkdir(exist_ok=True)
 for path, html in [
-    (r/'index.html', page(URLS).replace('<title>', head + '<title>', 1)),
-    (r/'dist/daily-mandarin.html', page(offline_games, './index.html')),
+    (r/'index.html', page(False).replace('<title>', head + '<title>', 1)),
+    (r/'dist/daily-mandarin.html', page(True, './index.html')),
 ]:
     path.write_text(html, encoding='utf-8')
     print(path.relative_to(r), path.stat().st_size, 'bytes')

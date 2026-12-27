@@ -60,6 +60,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset
   .done .seal{display:none}
 }
 .skyline{display:none}
+.langbar{display:flex;gap:5px;background:#b9cfc7;border-radius:14px;padding:4px}
+.langbar button{flex:1;min-height:46px;padding:5px 4px;border:0;border-radius:10px;background:none;font-size:14px;line-height:1.15;font-weight:700;color:var(--ink);box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap}
+.langbar button[aria-pressed="true"]{background:var(--sheet);color:var(--red);box-shadow:0 2px 5px #22302c22}
+.langbar button small{font-weight:600;opacity:.78;font-size:12px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.topbar .langbar{flex:1;min-width:220px}
 @media(min-width:820px){
   .skyline{display:block;position:fixed;bottom:0;width:min(36vw,50vw - 270px);pointer-events:none;color:#37695a;opacity:.19}
   .east{right:0;transform:scaleX(-1);width:min(29vw,50vw - 270px)}
