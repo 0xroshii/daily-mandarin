@@ -26,7 +26,7 @@ mkdir -p /tmp/shots-hub
 for part in day share extras edge; do uv run --no-project --with playwright python tests/play.py /tmp/shots-hub "$part"; done
 ```
 
-The public hub uses sibling game URLs. The offline `dist/daily-mandarin.html` expects sibling standalone HTML files and icons in `icons/` for all eight games.
+The public hub uses sibling game URLs. The offline `dist/daily-mandarin.html` expects six sibling `<game>.html` files, plus `street-talk-mandarin.html?lang=zh-CN` and `mandarin-photo-match.html`, with matching icons in `icons/` (`street-talk-mandarin.png` and `mandarin-photo-match.png` for those two).
 
 ## License
 [MIT License](LICENSE)

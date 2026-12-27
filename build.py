@@ -21,5 +21,10 @@ head = '''<meta name="description" content="A short daily Mandarin practice: spe
 public = page({'back': '', 'games': {g: {'url': URLS[g], 'icon': f'../{g}/icon.png'} for g in IDS}})
 (r/'index.html').write_text(public.replace('<title>', head + '<title>', 1))
 (r/'dist').mkdir(exist_ok=True)
-(r/'dist/daily-mandarin.html').write_text(page({'back': './index.html', 'games': {g: {'url': f'./{g}.html', 'icon': f'icons/{g}.png'} for g in IDS}}))
+offline_games = {g: {'url': f'./{g}.html', 'icon': f'icons/{g}.png'} for g in IDS}
+offline_games.update({
+    'street-talk': {'url': './street-talk-mandarin.html?lang=zh-CN', 'icon': 'icons/street-talk-mandarin.png'},
+    'photo-market': {'url': './mandarin-photo-match.html', 'icon': 'icons/mandarin-photo-match.png'},
+})
+(r/'dist/daily-mandarin.html').write_text(page({'back': './index.html', 'games': offline_games}))
 print(len(public), 'characters')
