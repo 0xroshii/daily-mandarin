@@ -29,6 +29,7 @@ const LANGS = {
       { id: 'say-it-first', name: 'Say It First', mins: 5, what: 'Say today’s Thai words aloud' },
       { id: 'tone-trainer', name: 'Tone Trainer', mins: 3, what: 'Five Thai tones & mix-ups' },
       { id: 'photo-market', name: 'Photo Market', mins: 4, what: 'One Thai photo shift' },
+      { id: 'mandarin-arcade', name: 'Thai Night Market', mins: 4, what: 'Night market, numbers & family' },
       { id: 'delivery-run', name: 'Delivery Run', mins: 5, what: 'One Bangkok delivery shift' },
       { id: 'street-talk', name: 'Street Talk', mins: 5, what: 'One Thai chapter' },
       { id: 'text-back', name: 'Text Back', mins: 4, what: 'One short Thai text chat' },
@@ -36,7 +37,7 @@ const LANGS = {
     ],
     slots: [
       ['say-it-first', 'tone-trainer'],
-      ['photo-market'],
+      ['photo-market', 'mandarin-arcade'],
       ['delivery-run', 'street-talk', 'text-back', 'mandarin-stories']
     ]
   },
@@ -47,6 +48,7 @@ const LANGS = {
       { id: 'say-it-first', name: 'Say It First', mins: 5, what: 'Say today’s Greek words aloud' },
       { id: 'tone-trainer', name: 'Stress & Script', mins: 3, what: 'Greek stress marks & letters' },
       { id: 'photo-market', name: 'Photo Market', mins: 4, what: 'One Greek photo shift' },
+      { id: 'mandarin-arcade', name: 'Greek Taverna', mins: 4, what: 'Taverna, numbers & locals' },
       { id: 'delivery-run', name: 'Delivery Run', mins: 5, what: 'One Athens delivery shift' },
       { id: 'street-talk', name: 'Street Talk', mins: 5, what: 'One Greek chapter' },
       { id: 'text-back', name: 'Text Back', mins: 4, what: 'One short Greek text chat' },
@@ -54,7 +56,7 @@ const LANGS = {
     ],
     slots: [
       ['say-it-first', 'tone-trainer'],
-      ['photo-market'],
+      ['photo-market', 'mandarin-arcade'],
       ['delivery-run', 'street-talk', 'text-back', 'mandarin-stories']
     ]
   }

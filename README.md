@@ -1,20 +1,18 @@
-# Daily Mandarin
+# Daily Mandarin · Thai · Greek
 
 **Play Live:** https://0xroshii.github.io/daily-mandarin/
 
-One hub for eight Mandarin games. Each day offers three short stops (about 12–15 minutes): one for speaking and tones, one for vocabulary and patterns, and one for real-world context. The five games not scheduled today remain playable in **Bonus rounds**. Completed rounds get a Done stamp; the next scheduled stop is one tap away.
+One multi-language hub for eight language games across **Mandarin (`zh-CN`)**, **Thai (`th-TH`)**, and **Greek (`el-GR`)**. Switch languages at the top of the calendar sheet (`中文 Mandarin · ไทย Thai · Ελληνικά Greek`). Each day offers three short stops (about 12–15 minutes): one for speaking and tones/stress, one for vocabulary and arcade practice, and one for real-world context. The five games not scheduled today remain playable in **Bonus rounds**. Completed rounds get a Done stamp; the next scheduled stop is one tap away.
 
 The rotation is deterministic by local calendar day (`Shared.day()`):
 
-| Slot | Choice |
-| --- | --- |
-| Speak & Tones | even day: Say It First; odd day: Tone Trainer |
-| Vocab & Patterns | `floor(day / 2)` even: Photo Market; odd: Mandarin Arcade |
-| Real Context | `day % 4`: 0 Delivery Run, 1 Street Talk, 2 Text Back, 3 Graded Stories |
+| Slot | Mandarin (`zh-CN`) | Thai (`th-TH`) | Greek (`el-GR`) |
+| --- | --- | --- | --- |
+| Speak & Sound | Say It First / Tone Trainer | Say It First / Tone Trainer (5 tones) | Say It First / Stress & Script |
+| Vocab & Arcade | Photo Market / Mandarin Arcade | Photo Market (Thai) / Thai Night Market | Photo Market (Greek) / Greek Taverna |
+| Real Context | Delivery Run / Street Talk / Text Back / Graded Stories | Delivery Run (`฿`) / Street Talk / Text Back / Graded Stories | Delivery Run (`€`) / Street Talk / Text Back / Graded Stories |
 
-The seven-day strip uses that day's scheduled stops. A day is complete with all three scheduled stops (or any three games), and bonus games can be completed anytime. Progress remains private in your browser: the five original games share missed words through `mandarin-shared.v1`; the hub stores completion pings from the added games in `daily-mandarin.days.v1`, without altering the shared-word data.
-
-Street Talk opens in Mandarin (`zh-CN`) and Photo Market opens Mandarin Snap. The standalone games retain their other languages outside this hub.
+Progress remains private and strictly isolated per language in your browser: Mandarin keys (`mandarin-shared.v1`, `daily-mandarin.days.v1`, `<game>.v1`) are untouched while Thai and Greek progress live under `:th-TH` and `:el-GR` suffixed keys (and `thm-*` / `gta-*` for the Thai/Greek arcades).
 
 ## Develop
 

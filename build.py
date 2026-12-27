@@ -12,20 +12,24 @@ def make_urls(offline=False):
         zh = {g: {'url': f'../{g}/'} for g in IDS}
         zh['street-talk'] = {'url': '../street-talk/?lang=zh-CN'}
         zh['photo-market'] = {'url': '../photo-market/mandarin/'}
-        th = {g: {'url': f'../{g}/?lang=th-TH'} for g in IDS if g != 'mandarin-arcade'}
+        th = {g: {'url': f'../{g}/?lang=th-TH'} for g in IDS}
         th['photo-market'] = {'url': '../photo-market/thai/'}
-        el = {g: {'url': f'../{g}/?lang=el-GR'} for g in IDS if g != 'mandarin-arcade'}
+        th['mandarin-arcade'] = {'url': '../mandarin-arcade/thai-arcade.html'}
+        el = {g: {'url': f'../{g}/?lang=el-GR'} for g in IDS}
         el['photo-market'] = {'url': '../photo-market/greek/'}
+        el['mandarin-arcade'] = {'url': '../mandarin-arcade/greek-arcade.html'}
         return {'zh-CN': zh, 'th-TH': th, 'el-GR': el}
     zh = {g: {'url': f'./{g}.html'} for g in IDS}
     zh['street-talk'] = {'url': './street-talk-mandarin.html?lang=zh-CN'}
     zh['photo-market'] = {'url': './mandarin-photo-match.html'}
-    th = {g: {'url': f'./{g}.html?lang=th-TH'} for g in IDS if g != 'mandarin-arcade'}
+    th = {g: {'url': f'./{g}.html?lang=th-TH'} for g in IDS}
     th['street-talk'] = {'url': './street-talk-mandarin.html?lang=th-TH'}
     th['photo-market'] = {'url': './thai-photo-match.html'}
-    el = {g: {'url': f'./{g}.html?lang=el-GR'} for g in IDS if g != 'mandarin-arcade'}
+    th['mandarin-arcade'] = {'url': './thai-arcade.html'}
+    el = {g: {'url': f'./{g}.html?lang=el-GR'} for g in IDS}
     el['street-talk'] = {'url': './street-talk-mandarin.html?lang=el-GR'}
     el['photo-market'] = {'url': './greek-photo-match.html'}
+    el['mandarin-arcade'] = {'url': './greek-arcade.html'}
     return {'zh-CN': zh, 'th-TH': th, 'el-GR': el}
 
 
